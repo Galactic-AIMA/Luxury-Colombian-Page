@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Colombian Luxury Compass - Portal Inmobiliario Global</title>
+    <!-- Chosen Palette: "Elegant Gold & Charcoal" - Background: #F8F7F4 (Blanco Hueso), Texto Principal: #2D3748 (Carbón), Acento Primario: #B8860B (Oro Oscuro), Acento Secundario: #F1ECE2 (Crema Claro). -->
+    <!-- Application Structure Plan: He diseñado una Single-Page Application (SPA) con una navegación fija que se desplaza suavemente a las secciones correspondientes. Esta estructura convierte el sitemap en un flujo narrativo vertical: comienza con una fuerte impresión visual (Hero), presenta la oferta (Propiedades), genera confianza y resuelve dudas (Hub para Inversionistas), y finalmente, facilita el contacto. Este diseño es ideal para mantener al usuario comprometido en una sola sesión, guiándolo desde la inspiración hasta la acción sin la fricción de cargar múltiples páginas, lo cual es crucial para una audiencia internacional ocupada. -->
+    <!-- Visualization & Content Choices: 1. Filtro de Propiedades: Info (Listado de propiedades) -> Goal (Organizar/Comparar) -> Presentation (Grid de tarjetas HTML/Tailwind) -> Interaction (Filtros JS que actualizan dinámicamente la visibilidad de las tarjetas) -> Justification (Permite una exploración rápida y sin recargas, vital para la UX) -> Method (Vanilla JS). 2. Hub de Inversionistas: Info (Herramientas financieras y guías) -> Goal (Informar/Generar Confianza) -> Presentation (Interfaz de pestañas HTML/Tailwind) -> Interaction (Tabs JS para mostrar/ocultar contenido; formularios interactivos para calculadoras) -> Justification (Condensa información compleja en un espacio reducido, abordando los "punto de dolor" del usuario de manera proactiva) -> Method (Vanilla JS). 3. Gráfico de Apreciación: Info (Datos de mercado) -> Goal (Informar/Persaudir) -> Presentation (Gráfico de barras) -> Interaction (Tooltips al pasar el ratón) -> Justification (Ofrece un dato visual y rápido sobre la rentabilidad de la inversión, un factor clave para el perfil del usuario) -> Library (Chart.js con Canvas). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #F8F7F4;
+            color: #2D3748;
+        }
+        .accent-color { color: #B8860B; }
+        .accent-bg { background-color: #B8860B; }
+        .secondary-bg { background-color: #F1ECE2; }
+        .dark-bg { background-color: #2D3748; }
+        .hero-slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            z-index: 1;
+        }
+        .hero-slide.active {
+            opacity: 1;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .tab-active {
+            border-bottom: 2px solid #B8860B;
+            color: #B8860B;
+        }
+        .thumbnail-active {
+            border: 2px solid #B8860B;
+            opacity: 1;
+        }
+        .modal-active {
+            overflow: hidden;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #B8860B;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .lang-btn.active {
+            font-weight: bold;
+            color: #B8860B;
+        }
+        .section-divider {
+            border-top: 1px solid #e2d9c7;
+        }
+        .card-hover-effect {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card-hover-effect:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header id="main-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 text-white">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold accent-color">
+                TCC
+            </div>
+            <div id="desktop-nav" class="hidden md:flex space-x-8 items-center">
+                <a href="#propiedades" class="hover:accent-color transition duration-300" data-lang-key="navProperties">Propiedades</a>
+                <a href="#guia-inversionistas" class="hover:accent-color transition duration-300" data-lang-key="navInvestorGuide">Guía para Inversionistas</a>
+                <a href="#blog" class="hover:accent-color transition duration-300" data-lang-key="navBlog">Blog</a>
+                <a href="#sobre-nosotros" class="hover:accent-color transition duration-300" data-lang-key="navAboutUs">Sobre Nosotros</a>
+                <a href="#contacto" class="accent-bg text-white px-4 py-2 rounded-full hover:opacity-90 transition duration-300" data-lang-key="navContact">Contacto</a>
+                 <div class="flex items-center space-x-2 text-sm border-l border-gray-300/50 ml-4 pl-4">
+                    <button class="lang-btn" data-lang="es">ES</button>
+                    <span>|</span>
+                    <button class="lang-btn" data-lang="en">EN</button>
+                </div>
+            </div>
+            <div class="md:hidden">
+                <button id="menu-btn" class="text-2xl backdrop-blur-sm bg-black/20 rounded-md p-1">☰</button>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden bg-white/95 backdrop-blur-md p-4 text-center">
+             <a href="#propiedades" class="block py-2 hover:accent-color" data-lang-key="navPropertiesMobile">Propiedades</a>
+             <a href="#guia-inversionistas" class="block py-2 hover:accent-color" data-lang-key="navInvestorGuideMobile">Guía para Inversionistas</a>
+             <a href="#blog" class="block py-2 hover:accent-color" data-lang-key="navBlogMobile">Blog</a>
+             <a href="#sobre-nosotros" class="block py-2 hover:accent-color" data-lang-key="navAboutUsMobile">Sobre Nosotros</a>
+             <a href="#contacto" class="block mt-2 accent-bg text-white px-4 py-2 rounded-full" data-lang-key="navContactMobile">Contacto</a>
+             <div class="flex items-center justify-center space-x-2 text-sm mt-4 border-t pt-4">
+                <button class="lang-btn" data-lang="es">ES</button>
+                <span>|</span>
+                <button class="lang-btn" data-lang="en">EN</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="home" class="h-screen flex items-center justify-center text-white relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-black/20 z-10"></div>
+            <div id="hero-text-container" class="relative z-20 text-center p-6">
+                <h1 id="hero-title" class="text-4xl md:text-6xl font-bold mb-4 [text-shadow:1px_1px_3px_rgb(0_0_0_/_0.5)] transition-opacity duration-1000 ease-in-out"></h1>
+                <p id="hero-subtitle" class="text-xl mb-8 [text-shadow:1px_1px_2px_rgb(0_0_0_/_0.5)] transition-opacity duration-1000 ease-in-out"></p>
+                <div class="bg-white/30 p-4 rounded-xl shadow-xl max-w-2xl mx-auto backdrop-blur-sm border border-white/20">
+                    <form class="flex flex-col md:flex-row gap-2">
+                        <input type="text" class="flex-grow p-3 rounded-md text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#B8860B]" data-lang-key="heroSearchPlaceholder" placeholder="Tipo, ubicación...">
+                        <button type="submit" class="accent-bg text-white px-6 py-3 rounded-md font-semibold hover:opacity-90 transition" data-lang-key="heroSearchButton">Buscar</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section id="propiedades" class="py-24">
+            <div class="container mx-auto px-6">
+                <div id="property-list-view">
+                    <h2 class="text-4xl font-bold text-center mb-4" data-lang-key="propertiesTitle">Propiedades Destacadas</h2>
+                    <p class="text-center max-w-2xl mx-auto mb-12 text-lg text-gray-600" data-lang-key="propertiesSubtitle">Explore una selección curada de residencias excepcionales. Use los filtros para encontrar su propiedad ideal.</p>
+                    
+                    <div class="flex justify-center flex-wrap gap-2 mb-12" id="filters">
+                        <button class="filter-btn active px-4 py-2 rounded-full bg-white shadow-sm" data-filter="all" data-lang-key="filterAll">Todos</button>
+                        <button class="filter-btn px-4 py-2 rounded-full bg-white shadow-sm" data-filter="villa" data-lang-key="filterVilla">Villa</button>
+                        <button class="filter-btn px-4 py-2 rounded-full bg-white shadow-sm" data-filter="penthouse" data-lang-key="filterPenthouse">Penthouse</button>
+                        <button class="filter-btn px-4 py-2 rounded-full bg-white shadow-sm" data-filter="finca" data-lang-key="filterFinca">Finca</button>
+                        <button class="filter-btn px-4 py-2 rounded-full bg-white shadow-sm" data-filter="apartamento" data-lang-key="filterApartment">Apartamento</button>
+                    </div>
+
+                    <div id="property-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    </div>
+                </div>
+                
+                <div id="property-detail-view" class="hidden">
+                </div>
+            </div>
+        </section>
+
+        <section id="guia-inversionistas" class="py-24 secondary-bg section-divider">
+            <div class="container mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-4" data-lang-key="hubTitle">El Hub Definitivo para Inversionistas</h2>
+                <p class="text-center max-w-2xl mx-auto mb-12 text-lg text-gray-600" data-lang-key="hubSubtitle">Eliminamos la complejidad de invertir en el extranjero. Aquí encontrará herramientas y guías claras para tomar decisiones informadas con total confianza.</p>
+                
+                <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-xl overflow-hidden">
+                    <div class="flex border-b flex-wrap">
+                        <button class="tab-btn tab-active flex-grow p-4 font-semibold text-center" data-tab="guias" data-lang-key="tabGuides">Guías</button>
+                        <button class="tab-btn flex-grow p-4 font-semibold text-center" data-tab="herramientas" data-lang-key="tabTools">Herramientas</button>
+                        <button class="tab-btn flex-grow p-4 font-semibold text-center" data-tab="mercado" data-lang-key="tabMarket">Mercado Local</button>
+                        <button class="tab-btn flex-grow p-4 font-semibold text-center" data-tab="ai-advisor" data-lang-key="tabAI">✨ Asesor IA</button>
+                    </div>
+                    <div class="p-8">
+                        <div id="guias" class="tab-content">
+                            <h3 class="text-2xl font-bold mb-4" data-lang-key="guidesTitle">Proceso de Compra Simplificado</h3>
+                            <p class="mb-6" data-lang-key="guidesSubtitle">Hemos diseñado una guía paso a paso que cubre todos los aspectos legales, financieros y fiscales para adquirir una propiedad en Colombia como extranjero. Nuestro objetivo es su tranquilidad.</p>
+                            <ul class="space-y-4">
+                                <li class="flex items-start"><span class="accent-color font-bold mr-3">✔</span> <span data-lang-key="guidePoint1">Visas de Inversionista: Requisitos y beneficios.</span></li>
+                                <li class="flex items-start"><span class="accent-color font-bold mr-3">✔</span> <span data-lang-key="guidePoint2">Estructura de Impuestos: Entienda los costos asociados.</span></li>
+                                <li class="flex items-start"><span class="accent-color font-bold mr-3">✔</span> <span data-lang-key="guidePoint3">Asesoría Legal: Conexión con los mejores abogados bilingües.</span></li>
+                            </ul>
+                        </div>
+                        <div id="herramientas" class="tab-content hidden">
+                            <h3 class="text-2xl font-bold mb-6" data-lang-key="toolsTitle">Calculadoras Financieras</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <h4 class="text-lg font-semibold mb-2" data-lang-key="toolsCurrency">Convertidor de Divisas</h4>
+                                    <div class="space-y-2">
+                                        <div>
+                                            <label class="block text-sm font-medium">COP ($)</label>
+                                            <input type="number" id="cop-input" class="w-full p-2 border rounded-md" placeholder="5,000,000,000">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium">USD (US$)</label>
+                                            <input type="number" id="usd-input" class="w-full p-2 border rounded-md">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium">EUR (€)</label>
+                                            <input type="number" id="eur-input" class="w-full p-2 border rounded-md">
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-2" data-lang-key="toolsRatesDisclaimer">Tasas de cambio aproximadas.</p>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-semibold mb-2" data-lang-key="toolsCosts">Dashboard de Costos</h4>
+                                    <p class="text-sm mb-4" data-lang-key="toolsCostsSubtitle">Estime los costos totales de su inversión.</p>
+                                     <div>
+                                        <label class="block text-sm font-medium" data-lang-key="toolsPropertyPrice">Precio Propiedad (COP)</label>
+                                        <input type="number" id="cost-price" class="w-full p-2 border rounded-md" placeholder="5,000,000,000">
+                                    </div>
+                                    <div class="mt-4 bg-gray-100 p-4 rounded-md space-y-2">
+                                        <div class="flex justify-between"><p data-lang-key="toolsTaxes">Impuestos (est.):</p><p id="cost-tax">$0</p></div>
+                                        <div class="flex justify-between"><p data-lang-key="toolsNotary">Gastos Notariales (est.):</p><p id="cost-notary">$0</p></div>
+                                        <div class="flex justify-between font-bold border-t pt-2 mt-2"><p data-lang-key="toolsTotal">Total Estimado:</p><p id="cost-total">$0</p></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="mercado" class="tab-content hidden">
+                             <h3 class="text-2xl font-bold mb-4" data-lang-key="marketTitle">¿Por qué Invertir en Colombia?</h3>
+                             <p class="mb-6" data-lang-key="marketSubtitle">El mercado inmobiliario de lujo en Colombia, especialmente en Antioquia, ha mostrado una resiliencia y un crecimiento consistentes, ofreciendo una excelente oportunidad para la apreciación del capital y un estilo de vida inigualable.</p>
+                             <div class="chart-container">
+                                 <canvas id="marketChart"></canvas>
+                             </div>
+                        </div>
+                        <div id="ai-advisor" class="tab-content hidden">
+                            <h3 class="text-2xl font-bold mb-4" data-lang-key="aiTitle">Consulte a nuestro Asesor Experto de IA</h3>
+                            <p class="mb-4 text-gray-600" data-lang-key="aiSubtitle">¿Tiene preguntas sobre el proceso de inversión, los mejores barrios o el estilo de vida? Nuestro asesor de IA está disponible 24/7 para ayudarle.</p>
+                            <div class="space-y-4">
+                                <textarea id="ai-prompt" class="w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#B8860B]" rows="4" data-lang-key="aiPlaceholder" placeholder="Ej: ¿Cuáles son los beneficios fiscales para un inversor extranjero en El Poblado?"></textarea>
+                                <button id="ai-ask-btn" class="w-full accent-bg text-white font-bold py-3 px-4 rounded-md hover:opacity-90 transition duration-300 flex items-center justify-center">
+                                    <span id="ai-ask-btn-text" data-lang-key="aiAskButton">Preguntar al Asesor</span>
+                                    <div id="ai-ask-loader" class="loader hidden"></div>
+                                </button>
+                                <div id="ai-response-container" class="mt-4 p-4 bg-gray-50 rounded-md border hidden">
+                                    <h4 class="font-bold mb-2" data-lang-key="aiResponseTitle">Respuesta del Asesor:</h4>
+                                    <div id="ai-response" class="prose max-w-none text-gray-700"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="blog" class="py-24 section-divider">
+             <div class="container mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-4" data-lang-key="blogTitle">Estilo de Vida y Noticias del Mercado</h2>
+                <p class="text-center max-w-2xl mx-auto mb-12 text-lg text-gray-600" data-lang-key="blogSubtitle">Sumérjase en la cultura y las oportunidades que Colombia tiene para ofrecer.</p>
+                <div id="blog-grid" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                </div>
+             </div>
+        </section>
+
+        <section id="sobre-nosotros" class="py-24 dark-bg text-white section-divider">
+            <div class="container mx-auto px-6 text-center">
+                <h2 class="text-4xl font-bold mb-4" data-lang-key="aboutTitle">Su Socio de Confianza en Colombia</h2>
+                <p class="max-w-3xl mx-auto text-lg text-gray-300" data-lang-key="aboutText">Con más de una década de experiencia sirviendo a clientes internacionales, The Colombian Luxury Compass no es solo una agencia inmobiliaria; somos sus asesores y defensores en cada paso del camino. Nuestra misión es simple: hacer que su inversión sea segura, transparente y excepcionalmente gratificante.</p>
+            </div>
+        </section>
+
+        <section id="contacto" class="py-24 section-divider">
+            <div class="container mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-12" data-lang-key="contactTitle">Inicie su Viaje</h2>
+                 <div class="max-w-lg mx-auto bg-white p-8 rounded-lg shadow-xl">
+                    <form>
+                        <div class="mb-4">
+                            <label for="name" class="block mb-1 font-medium" data-lang-key="formName">Nombre</label>
+                            <input type="text" id="name" class="w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#B8860B]">
+                        </div>
+                        <div class="mb-4">
+                            <label for="email" class="block mb-1 font-medium">Email</label>
+                            <input type="email" id="email" class="w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#B8860B]">
+                        </div>
+                        <div class="mb-4">
+                            <label for="message" class="block mb-1 font-medium" data-lang-key="formMessage">Mensaje</label>
+                            <textarea id="message" rows="4" class="w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#B8860B]"></textarea>
+                        </div>
+                        <button type="submit" class="w-full accent-bg text-white font-bold py-3 px-4 rounded-md hover:opacity-90 transition duration-300" data-lang-key="formSubmit">Enviar Consulta</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="dark-bg text-white py-12">
+        <div class="container mx-auto px-6 text-center">
+            <p data-lang-key="footerRights">&copy; 2025 The Colombian Luxury Compass. Todos los derechos reservados.</p>
+            <p class="text-sm text-gray-400 mt-2" data-lang-key="footerTagline">Su portal de confianza para propiedades de lujo en Colombia.</p>
+        </div>
+    </footer>
+
+    <div id="blog-modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div id="blog-modal-content" class="bg-white rounded-lg shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto relative">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            let currentLang = localStorage.getItem('appLanguage') || 'es';
+
+            const header = document.getElementById('main-header');
+            const mobileMenuBtn = document.getElementById('menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 10) {
+                    header.classList.add('bg-white/95', 'shadow-lg', 'backdrop-blur-md', 'text-gray-800');
+                    header.classList.remove('text-white');
+                    mobileMenuBtn.classList.remove('text-white', 'bg-black/20');
+                } else {
+                    header.classList.remove('bg-white/95', 'shadow-lg', 'backdrop-blur-md', 'text-gray-800');
+                    header.classList.add('text-white');
+                    mobileMenuBtn.classList.add('text-white', 'bg-black/20');
+                }
+            });
+
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            const translations = {
+                es: {
+                    navProperties: "Propiedades",
+                    navInvestorGuide: "Guía para Inversionistas",
+                    navBlog: "Blog",
+                    navAboutUs: "Sobre Nosotros",
+                    navContact: "Contacto",
+                    navPropertiesMobile: "Propiedades",
+                    navInvestorGuideMobile: "Guía para Inversionistas",
+                    navBlogMobile: "Blog",
+                    navAboutUsMobile: "Sobre Nosotros",
+                    navContactMobile: "Contacto",
+                    heroTitle: "Invierta en el Lujo. Viva la Exclusividad.",
+                    heroSubtitle: "Su brújula hacia las propiedades más prestigiosas de Colombia.",
+                    heroSearchPlaceholder: "Tipo, ubicación...",
+                    heroSearchButton: "Buscar",
+                    propertiesTitle: "Propiedades Destacadas",
+                    propertiesSubtitle: "Explore una selección curada de residencias excepcionales. Use los filtros para encontrar su propiedad ideal.",
+                    filterAll: "Todos",
+                    filterVilla: "Villa",
+                    filterPenthouse: "Penthouse",
+                    filterFinca: "Finca",
+                    filterApartment: "Apartamento",
+                    hubTitle: "El Hub Definitivo para Inversionistas",
+                    hubSubtitle: "Eliminamos la complejidad de invertir en el extranjero. Aquí encontrará herramientas y guías claras para tomar decisiones informadas con total confianza.",
+                    tabGuides: "Guías",
+                    tabTools: "Herramientas",
+                    tabMarket: "Mercado Local",
+                    tabAI: "✨ Asesor IA",
+                    guidesTitle: "Proceso de Compra Simplificado",
+                    guidesSubtitle: "Hemos diseñado una guía paso a paso que cubre todos los aspectos legales, financieros y fiscales para adquirir una propiedad en Colombia como extranjero. Nuestro objetivo es su tranquilidad.",
+                    guidePoint1: "Visas de Inversionista: Requisitos y beneficios.",
+                    guidePoint2: "Estructura de Impuestos: Entienda los costos asociados.",
+                    guidePoint3: "Asesoría Legal: Conexión con los mejores abogados bilingües.",
+                    toolsTitle: "Calculadoras Financieras",
+                    toolsCurrency: "Convertidor de Divisas",
+                    toolsRatesDisclaimer: "Tasas de cambio aproximadas.",
+                    toolsCosts: "Dashboard de Costos",
+                    toolsCostsSubtitle: "Estime los costos totales de su inversión.",
+                    toolsPropertyPrice: "Precio Propiedad (COP)",
+                    toolsTaxes: "Impuestos (est.):",
+                    toolsNotary: "Gastos Notariales (est.):",
+                    toolsTotal: "Total Estimado:",
+                    marketTitle: "¿Por qué Invertir en Colombia?",
+                    marketSubtitle: "El mercado inmobiliario de lujo en Colombia, especialmente en Antioquia, ha mostrado una resiliencia y un crecimiento consistentes, ofreciendo una excelente oportunidad para la apreciación del capital y un estilo de vida inigualable.",
+                    aiTitle: "Consulte a nuestro Asesor Experto de IA",
+                    aiSubtitle: "¿Tiene preguntas sobre el proceso de inversión, los mejores barrios o el estilo de vida? Nuestro asesor de IA está disponible 24/7 para ayudarle.",
+                    aiPlaceholder: "Ej: ¿Cuáles son los beneficios fiscales para un inversor extranjero en El Poblado?",
+                    aiAskButton: "Preguntar al Asesor",
+                    aiResponseTitle: "Respuesta del Asesor:",
+                    blogTitle: "Estilo de Vida y Noticias del Mercado",
+                    blogSubtitle: "Sumérjase en la cultura y las oportunidades que Colombia tiene para ofrecer.",
+                    aboutTitle: "Su Socio de Confianza en Colombia",
+                    aboutText: "Con más de una década de experiencia sirviendo a clientes internacionales, The Colombian Luxury Compass no es solo una agencia inmobiliaria; somos sus asesores y defensores en cada paso del camino. Nuestra misión es simple: hacer que su inversión sea segura, transparente y excepcionalmente gratificante.",
+                    contactTitle: "Inicie su Viaje",
+                    formName: "Nombre",
+                    formMessage: "Mensaje",
+                    formSubmit: "Enviar Consulta",
+                    footerRights: "© 2025 The Colombian Luxury Compass. Todos los derechos reservados.",
+                    footerTagline: "Su portal de confianza para propiedades de lujo en Colombia.",
+                    backToList: "← Volver al listado",
+                    beds: "Hab",
+                    baths: "Baños",
+                    area: "m²",
+                    rooms: "Habitaciones",
+                    description: "Descripción",
+                    generateCreative: "✨ Generar Descripción Creativa",
+                    generating: "Generando...",
+                    videoTour: "Video Tour",
+                    contactAgent: "Contactar un Agente",
+                    readMore: "Leer más →"
+                },
+                en: {
+                    navProperties: "Properties",
+                    navInvestorGuide: "Investor Guide",
+                    navBlog: "Blog",
+                    navAboutUs: "About Us",
+                    navContact: "Contact",
+                    navPropertiesMobile: "Properties",
+                    navInvestorGuideMobile: "Investor Guide",
+                    navBlogMobile: "Blog",
+                    navAboutUsMobile: "About Us",
+                    navContactMobile: "Contact",
+                    heroTitle: "Invest in Luxury. Live Exclusivity.",
+                    heroSubtitle: "Your compass to Colombia's most prestigious properties.",
+                    heroSearchPlaceholder: "Type, location...",
+                    heroSearchButton: "Search",
+                    propertiesTitle: "Featured Properties",
+                    propertiesSubtitle: "Explore a curated selection of exceptional residences. Use the filters to find your ideal property.",
+                    filterAll: "All",
+                    filterVilla: "Villa",
+                    filterPenthouse: "Penthouse",
+                    filterFinca: "Estate",
+                    filterApartment: "Apartment",
+                    hubTitle: "The Definitive Investor Hub",
+                    hubSubtitle: "We eliminate the complexity of investing abroad. Here you will find clear tools and guides to make informed decisions with complete confidence.",
+                    tabGuides: "Guides",
+                    tabTools: "Tools",
+                    tabMarket: "Local Market",
+                    tabAI: "✨ AI Advisor",
+                    guidesTitle: "Simplified Purchase Process",
+                    guidesSubtitle: "We have designed a step-by-step guide that covers all legal, financial, and tax aspects of acquiring a property in Colombia as a foreigner. Your peace of mind is our goal.",
+                    guidePoint1: "Investor Visas: Requirements and benefits.",
+                    guidePoint2: "Tax Structure: Understand the associated costs.",
+                    guidePoint3: "Legal Advisory: Connection with the best bilingual lawyers.",
+                    toolsTitle: "Financial Calculators",
+                    toolsCurrency: "Currency Converter",
+                    toolsRatesDisclaimer: "Approximate exchange rates.",
+                    toolsCosts: "Cost Dashboard",
+                    toolsCostsSubtitle: "Estimate the total costs of your investment.",
+                    toolsPropertyPrice: "Property Price (COP)",
+                    toolsTaxes: "Taxes (est.):",
+                    toolsNotary: "Notary Expenses (est.):",
+                    toolsTotal: "Estimated Total:",
+                    marketTitle: "Why Invest in Colombia?",
+                    marketSubtitle: "The luxury real estate market in Colombia, especially in Antioquia, has shown consistent resilience and growth, offering an excellent opportunity for capital appreciation and an unparalleled lifestyle.",
+                    aiTitle: "Consult our AI Expert Advisor",
+                    aiSubtitle: "Do you have questions about the investment process, the best neighborhoods, or the lifestyle? Our AI advisor is available 24/7 to help you.",
+                    aiPlaceholder: "E.g.: What are the tax benefits for a foreign investor in El Poblado?",
+                    aiAskButton: "Ask Advisor",
+                    aiResponseTitle: "Advisor's Response:",
+                    blogTitle: "Lifestyle and Market News",
+                    blogSubtitle: "Immerse yourself in the culture and opportunities that Colombia has to offer.",
+                    aboutTitle: "Your Trusted Partner in Colombia",
+                    aboutText: "With over a decade of experience serving international clients, The Colombian Luxury Compass is not just a real estate agency; we are your advisors and advocates every step of the way. Our mission is simple: to make your investment safe, transparent, and exceptionally rewarding.",
+                    contactTitle: "Start Your Journey",
+                    formName: "Name",
+                    formMessage: "Message",
+                    formSubmit: "Send Inquiry",
+                    footerRights: "© 2025 The Colombian Luxury Compass. All rights reserved.",
+                    footerTagline: "Your trusted portal for luxury properties in Colombia.",
+                    backToList: "← Back to list",
+                    beds: "Beds",
+                    baths: "Baths",
+                    area: "sqft",
+                    rooms: "Rooms",
+                    description: "Description",
+                    generateCreative: "✨ Generate Creative Description",
+                    generating: "Generating...",
+                    videoTour: "Video Tour",
+                    contactAgent: "Contact an Agent",
+                    readMore: "Read more →"
+                }
+            };
+
+             const heroSlidesData = [
+                {
+                    image: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?q=80&w=2574&auto=format&fit=crop',
+                    title: { es: 'Invierta en el Lujo. Viva la Exclusividad.', en: 'Invest in Luxury. Live Exclusivity.' },
+                    subtitle: { es: 'Su brújula hacia las propiedades más prestigiosas de Colombia.', en: 'Your compass to Colombia\'s most prestigious properties.' }
+                },
+                {
+                    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2670&auto=format&fit=crop',
+                    title: { es: 'Penthouse Exclusivo en El Poblado', en: 'Exclusive Penthouse in El Poblado' },
+                    subtitle: { es: 'Vistas panorámicas que redefinen la vida urbana.', en: 'Panoramic views that redefine urban living.' }
+                },
+                {
+                    image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?q=80&w=2671&auto=format&fit=crop',
+                    title: { es: 'Villa Moderna con Piscina Infinita', en: 'Modern Villa with Infinity Pool' },
+                    subtitle: { es: 'Donde la arquitectura se encuentra con el horizonte.', en: 'Where architecture meets the horizon.' }
+                },
+                {
+                    image: 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=2670&auto=format&fit=crop',
+                    title: { es: 'Diseño y Confort sin Compromisos', en: 'Uncompromising Design and Comfort' },
+                    subtitle: { es: 'Residencias pensadas para un estilo de vida superior.', en: 'Residences designed for a superior lifestyle.' }
+                }
+            ];
+            
+            const properties = [
+                { id: 1, name: {es: 'Villa de Lujo en Llanogrande', en: 'Luxury Villa in Llanogrande'}, type: 'villa', price: '7.500.000.000', beds: 5, baths: 8, area: 800, 
+                  description: {
+                      es: 'Una obra maestra arquitectónica en el corazón de Llanogrande, esta villa combina diseño moderno con la serenidad del paisaje antioqueño. Con espacios abiertos, acabados de lujo importados y un sistema de domótica de última generación, ofrece un estilo de vida incomparable.',
+                      en: 'An architectural masterpiece in the heart of Llanogrande, this villa combines modern design with the serenity of the Antioquian landscape. With open spaces, imported luxury finishes, and a state-of-the-art home automation system, it offers an unparalleled lifestyle.'
+                  },
+                  images: ['https://placehold.co/1200x800/B8860B/FFFFFF?text=Villa+Llanogrande+1', 'https://placehold.co/1200x800/B8860B/FFFFFF?text=Sala+Principal', 'https://placehold.co/1200x800/B8860B/FFFFFF?text=Piscina', 'https://placehold.co/1200x800/B8860B/FFFFFF?text=Cocina+Gourmet'],
+                  videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ'
+                },
+                { id: 2, name: {es: 'Penthouse Exclusivo en El Poblado', en: 'Exclusive Penthouse in El Poblado'}, type: 'penthouse', price: '5.200.000.000', beds: 4, baths: 6, area: 550, 
+                  description: {
+                      es: 'Ubicado en el último piso del edificio más icónico de El Poblado, este penthouse ofrece vistas panorámicas de 360 grados de Medellín. Cuenta con una terraza privada con jacuzzi, cine en casa y acceso directo por ascensor.',
+                      en: 'Located on the top floor of the most iconic building in El Poblado, this penthouse offers 360-degree panoramic views of Medellín. It features a private terrace with a jacuzzi, a home theater, and direct elevator access.'
+                  },
+                  images: ['https://placehold.co/1200x800/2D3748/FFFFFF?text=Penthouse+Poblado+1', 'https://placehold.co/1200x800/2D3748/FFFFFF?text=Terraza+con+Vista', 'https://placehold.co/1200x800/2D3748/FFFFFF?text=Habitaci%C3%B3n+Principal'],
+                  videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ'
+                },
+                { id: 3, name: {es: 'Finca Moderna en Retiro', en: 'Modern Estate in Retiro'}, type: 'finca', price: '6.800.000.000', beds: 6, baths: 7, area: 1200, 
+                  description: {
+                      es: 'Escape a su santuario privado en Retiro. Esta finca moderna se asienta sobre un vasto terreno con lago privado, caballerizas y casa de huéspedes. El diseño integra a la perfección los interiores con la naturaleza exuberante que la rodea.',
+                      en: 'Escape to your private sanctuary in Retiro. This modern estate sits on a vast piece of land with a private lake, stables, and a guest house. The design seamlessly integrates the interiors with the lush surrounding nature.'
+                  },
+                  images: ['https://placehold.co/1200x800/F1ECE2/2D3748?text=Finca+Retiro+1', 'https://placehold.co/1200x800/F1ECE2/2D3748?text=Vista+A%C3%A9rea', 'https://placehold.co/1200x800/F1ECE2/2D3748?text=Lago+Privado'],
+                  videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ'
+                },
+                { id: 4, name: {es: 'Apartamento con Vista Panorámica', en: 'Apartment with Panoramic View'}, type: 'apartamento', price: '3.100.000.000', beds: 3, baths: 4, area: 320, 
+                  description: {
+                      es: 'Diseño y elegancia en el cielo de Medellín. Este apartamento en un piso alto redefine el concepto de vida urbana de lujo, con ventanales de piso a techo que enmarcan una vista ininterrumpida de la ciudad.',
+                      en: 'Design and elegance in the Medellín sky. This high-floor apartment redefines the concept of luxury urban living, with floor-to-ceiling windows that frame an uninterrupted view of the city.'
+                  },
+                  images: ['https://placehold.co/1200x800/B8860B/FFFFFF?text=Apto+Vista+1', 'https://placehold.co/1200x800/B8860B/FFFFFF?text=Vista+desde+Balc%C3%B3n'],
+                  videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ'
+                }
+            ];
+
+            const posts = [
+                {
+                    id: 1,
+                    title: {es: 'Guía de Barrios de Lujo: El Poblado', en: 'Luxury Neighborhood Guide: El Poblado'},
+                    short_desc: {es: 'Descubra por qué El Poblado en Medellín es el epicentro del lujo y la gastronomía.', en: 'Discover why El Poblado in Medellín is the epicenter of luxury and gastronomy.'},
+                    image: 'https://placehold.co/600x400/F1ECE2/2D3748?text=Gu%C3%ADa+de+Barrios',
+                    content: {
+                        es: `
+                        <p class="mb-4">El Poblado no es solo un barrio; es un estilo de vida. Conocido como el corazón financiero y de entretenimiento de Medellín, esta área ofrece una combinación inigualable de modernidad, naturaleza y lujo. Sus calles arboladas albergan los restaurantes más exclusivos, boutiques de diseñadores internacionales y los proyectos residenciales más codiciados.</p>
+                        <p class="mb-4">Para el inversor internacional, El Poblado representa una apuesta segura. La demanda constante de alquileres de alta gama, tanto para ejecutivos como para turistas, garantiza un retorno de inversión atractivo. Además, la calidad de vida es excepcional, con parques como Lleras y La Presidenta ofreciendo un respiro verde en medio de la vibrante ciudad. Invertir aquí es adquirir una pieza del Medellín más sofisticado.</p>
+                        `,
+                        en: `
+                        <p class="mb-4">El Poblado is not just a neighborhood; it's a lifestyle. Known as the financial and entertainment heart of Medellín, this area offers an unparalleled combination of modernity, nature, and luxury. Its tree-lined streets are home to the most exclusive restaurants, international designer boutiques, and the most coveted residential projects.</p>
+                        <p class="mb-4">For the international investor, El Poblado represents a safe bet. The constant demand for high-end rentals, for both executives and tourists, guarantees an attractive return on investment. Furthermore, the quality of life is exceptional, with parks like Lleras and La Presidenta offering a green respite in the midst of the vibrant city. To invest here is to acquire a piece of the most sophisticated Medellín.</p>
+                        `
+                    }
+                },
+                {
+                    id: 2,
+                    title: {es: 'La Escena Gastronómica de Antioquia', en: 'The Gastronomic Scene of Antioquia'},
+                    short_desc: {es: 'Un viaje culinario por los restaurantes de clase mundial que rodean su futura propiedad.', en: 'A culinary journey through the world-class restaurants surrounding your future property.'},
+                    image: 'https://placehold.co/600x400/F1ECE2/2D3748?text=Gastronom%C3%ADa',
+                    content: {
+                        es: `
+                        <p class="mb-4">La gastronomía de Antioquia ha evolucionado, fusionando la tradición con la alta cocina para crear una escena culinaria reconocida a nivel mundial. Desde restaurantes con estrellas Michelin hasta joyas ocultas que sirven platos auténticos, la región es un paraíso para los amantes de la buena comida.</p>
+                        <p class="mb-4">Poseer una propiedad de lujo aquí significa tener acceso a esta increíble oferta culinaria a solo minutos de su puerta. Imagínese cenas en Elcielo, experiencias sensoriales en Carmen, o una escapada de fin de semana a los restaurantes campestres de Llanogrande. La inversión inmobiliaria en Antioquia no es solo sobre ladrillos, es sobre el acceso a un estilo de vida de clase mundial.</p>
+                        `,
+                        en: `
+                        <p class="mb-4">Antioquia's gastronomy has evolved, blending tradition with high cuisine to create a globally recognized culinary scene. From Michelin-starred restaurants to hidden gems serving authentic dishes, the region is a paradise for food lovers.</p>
+                        <p class="mb-4">Owning a luxury property here means having access to this incredible culinary offer just minutes from your door. Imagine dinners at Elcielo, sensory experiences at Carmen, or a weekend getaway to the countryside restaurants of Llanogrande. Real estate investment in Antioquia is not just about bricks and mortar; it's about access to a world-class lifestyle.</p>
+                        `
+                    }
+                },
+                {
+                    id: 3,
+                    title: {es: 'Reporte del Mercado Inmobiliario Q3', en: 'Q3 Real Estate Market Report'},
+                    short_desc: {es: 'Análisis de las últimas tendencias y proyecciones para inversionistas.', en: 'Analysis of the latest trends and projections for investors.'},
+                    image: 'https://placehold.co/600x400/F1ECE2/2D3748?text=Noticias',
+                    content: {
+                        es: `
+                        <p class="mb-4">El tercer trimestre del año ha confirmado la tendencia alcista en el mercado inmobiliario de lujo en Antioquia. A pesar de las fluctuaciones económicas globales, la demanda de propiedades de alto estándar por parte de compradores extranjeros ha aumentado un 15% en comparación con el mismo período del año anterior.</p>
+                        <p class="mb-4">Los análisis proyectan una apreciación continua, especialmente en los corredores de El Poblado y el Oriente Antioqueño (Llanogrande, Retiro). La combinación de un tipo de cambio favorable, una creciente reputación internacional y la mejora de la infraestructura local, posiciona a la región como uno de los mercados más prometedores de América Latina para la inversión inmobiliaria de lujo. Este es el momento de actuar.</p>
+                        `,
+                        en: `
+                        <p class="mb-4">The third quarter of the year has confirmed the upward trend in the luxury real estate market in Antioquia. Despite global economic fluctuations, the demand for high-standard properties from foreign buyers has increased by 15% compared to the same period last year.</p>
+                        <p class="mb-4">Analyses project a continuous appreciation, especially in the corridors of El Poblado and the Eastern Antioquia region (Llanogrande, Retiro). The combination of a favorable exchange rate, a growing international reputation, and improvements in local infrastructure positions the region as one of the most promising markets in Latin America for luxury real estate investment. Now is the time to act.</p>
+                        `
+                    }
+                }
+            ];
+
+            const propertyGrid = document.getElementById('property-grid');
+            const propertyListView = document.getElementById('property-list-view');
+            const propertyDetailView = document.getElementById('property-detail-view');
+            const blogGrid = document.getElementById('blog-grid');
+            const blogModal = document.getElementById('blog-modal');
+            const blogModalContent = document.getElementById('blog-modal-content');
+            
+            async function callGeminiAPI(userQuery, systemPrompt) {
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                };
+
+                if (systemPrompt) {
+                    payload.systemInstruction = {
+                        parts: [{ text: systemPrompt }]
+                    };
+                }
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        return candidate.content.parts[0].text;
+                    } else {
+                        return currentLang === 'es' ? "No se pudo obtener una respuesta válida del modelo." : "Could not get a valid response from the model.";
+                    }
+                } catch (error) {
+                    console.error("Error calling Gemini API:", error);
+                    return currentLang === 'es' ? "Lo sentimos, ha ocurrido un error al contactar al asesor de IA. Por favor, inténtelo más tarde." : "Sorry, an error occurred while contacting the AI advisor. Please try again later.";
+                }
+            }
+
+
+            function renderProperties(filter = 'all') {
+                propertyGrid.innerHTML = '';
+                const filteredProperties = filter === 'all' ? properties : properties.filter(p => p.type === filter);
+                
+                filteredProperties.forEach(prop => {
+                    const areaUnit = currentLang === 'es' ? 'm²' : 'sqft';
+                    const areaValue = currentLang === 'es' ? prop.area : (prop.area * 10.764).toFixed(0);
+
+                    const card = `
+                        <div class="property-card bg-white rounded-lg shadow-md overflow-hidden card-hover-effect cursor-pointer" data-id="${prop.id}">
+                            <div class="overflow-hidden">
+                                <img src="${prop.images[0].replace('1200x800', '600x400')}" alt="${prop.name[currentLang]}" class="w-full h-64 object-cover">
+                            </div>
+                            <div class="p-6">
+                                <h3 class="font-bold text-xl mb-2">${prop.name[currentLang]}</h3>
+                                <p class="accent-color font-semibold text-2xl mb-4">$${prop.price} COP</p>
+                                <div class="flex justify-between text-gray-600 border-t pt-4">
+                                    <span>🛏️ ${prop.beds} <span data-lang-key="beds">${translations[currentLang].beds}</span></span>
+                                    <span>🛁 ${prop.baths} <span data-lang-key="baths">${translations[currentLang].baths}</span></span>
+                                    <span>📐 ${areaValue} ${areaUnit}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    propertyGrid.innerHTML += card;
+                });
+            }
+
+            function showPropertyDetail(propertyId) {
+                const prop = properties.find(p => p.id === parseInt(propertyId));
+                if (!prop) return;
+
+                let thumbnailsHTML = prop.images.map((img, index) => `
+                    <img src="${img.replace('1200x800', '200x150')}" class="thumbnail w-24 h-16 object-cover cursor-pointer rounded-md opacity-70 hover:opacity-100 ${index === 0 ? 'thumbnail-active' : ''}" data-img-src="${img}" alt="Thumbnail ${index + 1}">
+                `).join('');
+                
+                const areaUnit = currentLang === 'es' ? 'm²' : 'sqft';
+                const areaValue = currentLang === 'es' ? prop.area : (prop.area * 10.764).toFixed(0);
+
+                const detailHTML = `
+                    <button id="back-to-list" class="mb-8 accent-color font-semibold hover:underline" data-lang-key="backToList">${translations[currentLang].backToList}</button>
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                        <div class="lg:col-span-3">
+                            <img id="main-image" src="${prop.images[0]}" alt="${prop.name[currentLang]}" class="w-full h-auto rounded-lg shadow-lg mb-4">
+                            <div id="thumbnail-gallery" class="flex flex-wrap gap-2">
+                                ${thumbnailsHTML}
+                            </div>
+                        </div>
+                        <div class="lg:col-span-2">
+                            <h2 class="text-4xl font-bold mb-2">${prop.name[currentLang]}</h2>
+                            <p class="accent-color font-semibold text-3xl mb-6">$${prop.price} COP</p>
+                            <div class="flex justify-start space-x-6 text-gray-700 mb-6 pb-6 border-b">
+                                <span><strong data-lang-key="rooms">${translations[currentLang].rooms}:</strong> ${prop.beds}</span>
+                                <span><strong data-lang-key="baths">${translations[currentLang].baths}:</strong> ${prop.baths}</span>
+                                <span><strong data-lang-key="area">${translations[currentLang].area}:</strong> ${areaValue} ${areaUnit}</span>
+                            </div>
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="text-xl font-bold" data-lang-key="description">${translations[currentLang].description}</h3>
+                                <button id="generate-desc-btn" class="text-sm accent-bg text-white px-3 py-1 rounded-full hover:opacity-90 transition duration-300 flex items-center">
+                                    <span id="generate-desc-btn-text" data-lang-key="generateCreative">${translations[currentLang].generateCreative}</span>
+                                    <div id="generate-desc-loader" class="loader hidden"></div>
+                                </button>
+                            </div>
+                            <p id="property-description" class="text-gray-600 mb-6">${prop.description[currentLang]}</p>
+                            <h3 class="text-xl font-bold mb-4" data-lang-key="videoTour">${translations[currentLang].videoTour}</h3>
+                            <div class="aspect-w-16 aspect-h-9 rounded-lg overflow-hidden shadow-lg mb-6">
+                               <iframe class="w-full h-full" src="${prop.videoUrl}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                             <button class="w-full accent-bg text-white font-bold py-3 px-4 rounded-md hover:opacity-90 transition duration-300" data-lang-key="contactAgent">${translations[currentLang].contactAgent}</button>
+                        </div>
+                    </div>
+                `;
+                propertyDetailView.innerHTML = detailHTML;
+                propertyListView.classList.add('hidden');
+                propertyDetailView.classList.remove('hidden');
+
+                document.getElementById('back-to-list').addEventListener('click', () => {
+                    propertyDetailView.classList.add('hidden');
+                    propertyListView.classList.remove('hidden');
+                    propertyDetailView.innerHTML = ''; 
+                    renderProperties(document.querySelector('.filter-btn.active').dataset.filter);
+                });
+                
+                document.getElementById('generate-desc-btn').addEventListener('click', async (e) => {
+                    const btn = e.currentTarget;
+                    const btnText = document.getElementById('generate-desc-btn-text');
+                    const loader = document.getElementById('generate-desc-loader');
+                    const descriptionP = document.getElementById('property-description');
+
+                    btn.disabled = true;
+                    btnText.textContent = translations[currentLang].generating;
+                    loader.classList.remove('hidden');
+                    descriptionP.innerText = translations[currentLang].generating + "...";
+
+                    const prompt = currentLang === 'es'
+                        ? `Escribe una descripción de marketing inmobiliario atractiva y evocadora en español para la siguiente propiedad de lujo en Colombia. Sé creativo y enfócate en el estilo de vida. Propiedad: ${prop.name.es}. Tipo: ${prop.type}. Características: ${prop.beds} habitaciones, ${prop.baths} baños, ${prop.area} metros cuadrados.`
+                        : `Write an engaging and evocative real estate marketing description in English for the following luxury property in Colombia. Be creative and focus on the lifestyle. Property: ${prop.name.en}. Type: ${prop.type}. Features: ${prop.beds} bedrooms, ${prop.baths} bathrooms, ${prop.area * 10.764} square feet.`;
+                    
+                    const systemPrompt = currentLang === 'es' ? "Eres un experto en marketing inmobiliario de lujo." : "You are a luxury real estate marketing expert.";
+                    
+                    const newDescription = await callGeminiAPI(prompt, systemPrompt);
+                    descriptionP.innerText = newDescription;
+                    
+                    btn.disabled = false;
+                    btnText.textContent = translations[currentLang].generateCreative;
+                    loader.classList.add('hidden');
+                });
+                
+                const mainImage = document.getElementById('main-image');
+                const thumbnails = document.querySelectorAll('.thumbnail');
+                thumbnails.forEach(thumb => {
+                    thumb.addEventListener('click', () => {
+                        mainImage.src = thumb.dataset.imgSrc;
+                        thumbnails.forEach(t => t.classList.remove('thumbnail-active'));
+                        thumb.classList.add('thumbnail-active');
+                    });
+                });
+                
+                window.scrollTo({ top: document.getElementById('propiedades').offsetTop, behavior: 'smooth' });
+            }
+            
+            function renderBlogPosts() {
+                blogGrid.innerHTML = '';
+                posts.forEach(post => {
+                    const postCard = `
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover-effect cursor-pointer" data-post-id="${post.id}">
+                            <div class="overflow-hidden">
+                                <img src="${post.image}" alt="${post.title[currentLang]}" class="w-full h-48 object-cover">
+                            </div>
+                            <div class="p-6">
+                                <h3 class="font-bold text-xl mb-2">${post.title[currentLang]}</h3>
+                                <p class="text-gray-600 mb-4 h-12 overflow-hidden">${post.short_desc[currentLang]}</p>
+                                <span class="read-more-btn accent-color font-semibold" data-lang-key="readMore">${translations[currentLang].readMore}</span>
+                            </div>
+                        </div>
+                    `;
+                    blogGrid.innerHTML += postCard;
+                });
+            }
+
+            function showBlogPost(postId) {
+                const post = posts.find(p => p.id === parseInt(postId));
+                if(!post) return;
+
+                const modalHTML = `
+                    <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-black text-2xl z-10">&times;</button>
+                    <img src="${post.image.replace('600x400', '1200x600')}" alt="${post.title[currentLang]}" class="w-full h-64 object-cover rounded-t-lg">
+                    <div class="p-8">
+                        <h2 class="text-3xl font-bold mb-4">${post.title[currentLang]}</h2>
+                        <div class="prose max-w-none text-gray-700">
+                            ${post.content[currentLang]}
+                        </div>
+                    </div>
+                `;
+                blogModalContent.innerHTML = modalHTML;
+                blogModal.classList.remove('hidden');
+                document.body.classList.add('modal-active');
+
+                document.getElementById('close-modal-btn').addEventListener('click', closeBlogModal);
+            }
+
+            function closeBlogModal() {
+                 blogModal.classList.add('hidden');
+                 document.body.classList.remove('modal-active');
+                 blogModalContent.innerHTML = '';
+            }
+            
+            const aiAskBtn = document.getElementById('ai-ask-btn');
+            aiAskBtn.addEventListener('click', async () => {
+                const promptInput = document.getElementById('ai-prompt');
+                const userQuery = promptInput.value;
+                if (!userQuery.trim()) {
+                    alert(currentLang === 'es' ? 'Por favor, ingrese una pregunta.' : 'Please enter a question.');
+                    return;
+                }
+                
+                const btnText = document.getElementById('ai-ask-btn-text');
+                const loader = document.getElementById('ai-ask-loader');
+                const responseContainer = document.getElementById('ai-response-container');
+                const responseDiv = document.getElementById('ai-response');
+                
+                aiAskBtn.disabled = true;
+                btnText.classList.add('hidden');
+                loader.classList.remove('hidden');
+                responseContainer.classList.remove('hidden');
+                responseDiv.innerText = currentLang === 'es' ? 'Consultando al experto...' : 'Consulting the expert...';
+
+                const systemInstruction = currentLang === 'es' 
+                    ? "Actúa como un asesor inmobiliario experto especializado en propiedades de lujo en Antioquia, Colombia, para inversores extranjeros. Proporciona respuestas claras, concisas y útiles en español. Sé amable y profesional."
+                    : "Act as an expert real estate advisor specializing in luxury properties in Antioquia, Colombia, for foreign investors. Provide clear, concise, and helpful answers in English. Be friendly and professional.";
+
+                const response = await callGeminiAPI(userQuery, systemInstruction);
+
+                responseDiv.innerText = response;
+                
+                aiAskBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                loader.classList.add('hidden');
+            });
+
+
+            blogGrid.addEventListener('click', e => {
+                const target = e.target.closest('.card-hover-effect');
+                if(target) {
+                    showBlogPost(target.dataset.postId);
+                }
+            });
+
+            blogModal.addEventListener('click', e => {
+                if(e.target === blogModal) {
+                    closeBlogModal();
+                }
+            });
+
+            propertyGrid.addEventListener('click', function(e) {
+                const card = e.target.closest('.property-card');
+                if (card) {
+                    showPropertyDetail(card.dataset.id);
+                }
+            });
+
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterBtns.forEach(b => b.classList.remove('active', 'accent-bg', 'text-white'));
+                    btn.classList.add('active', 'accent-bg', 'text-white');
+                    renderProperties(btn.dataset.filter);
+                });
+            });
+
+            const tabs = document.querySelectorAll('.tab-btn');
+            const contents = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('tab-active'));
+                    tab.classList.add('tab-active');
+                    contents.forEach(c => c.classList.add('hidden'));
+                    document.getElementById(tab.dataset.tab).classList.remove('hidden');
+                });
+            });
+
+            const copInput = document.getElementById('cop-input');
+            const usdInput = document.getElementById('usd-input');
+            const eurInput = document.getElementById('eur-input');
+            const exchangeRates = { copToUsd: 1 / 4000, copToEur: 1 / 4300 };
+
+            copInput.addEventListener('input', () => {
+                const copValue = parseFloat(copInput.value);
+                if (!isNaN(copValue)) {
+                    usdInput.value = (copValue * exchangeRates.copToUsd).toFixed(2);
+                    eurInput.value = (copValue * exchangeRates.copToEur).toFixed(2);
+                } else { usdInput.value = ''; eurInput.value = ''; }
+            });
+            usdInput.addEventListener('input', () => {
+                const usdValue = parseFloat(usdInput.value);
+                if(!isNaN(usdValue)) {
+                    copInput.value = (usdValue / exchangeRates.copToUsd).toFixed(0);
+                    eurInput.value = (copInput.value * exchangeRates.copToEur).toFixed(2);
+                } else { copInput.value = ''; eurInput.value = ''; }
+            });
+            eurInput.addEventListener('input', () => {
+                const eurValue = parseFloat(eurInput.value);
+                if(!isNaN(eurValue)) {
+                    copInput.value = (eurValue / exchangeRates.copToEur).toFixed(0);
+                    usdInput.value = (copInput.value * exchangeRates.copToUsd).toFixed(2);
+                } else { copInput.value = ''; usdInput.value = ''; }
+            });
+            
+            const costPriceInput = document.getElementById('cost-price');
+            costPriceInput.addEventListener('input', () => {
+                const price = parseFloat(costPriceInput.value);
+                if(!isNaN(price)) {
+                    const tax = price * 0.015;
+                    const notary = price * 0.005;
+                    const total = price + tax + notary;
+                    document.getElementById('cost-tax').innerText = `$${tax.toLocaleString('es-CO')}`;
+                    document.getElementById('cost-notary').innerText = `$${notary.toLocaleString('es-CO')}`;
+                    document.getElementById('cost-total').innerText = `$${total.toLocaleString('es-CO')}`;
+                } else {
+                    document.getElementById('cost-tax').innerText = '$0';
+                    document.getElementById('cost-notary').innerText = '$0';
+                    document.getElementById('cost-total').innerText = '$0';
+                }
+            });
+            
+            let marketChart;
+            function renderMarketChart() {
+                const ctx = document.getElementById('marketChart').getContext('2d');
+                if (marketChart) {
+                    marketChart.destroy();
+                }
+                marketChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['2021', '2022', '2023', '2024', '2025 (Frcst.)'],
+                        datasets: [{
+                            label: currentLang === 'es' ? 'Apreciación Anual Promedio (%)' : 'Average Annual Appreciation (%)',
+                            data: [7.5, 9.2, 8.8, 10.1, 11.5],
+                            backgroundColor: '#B8860B',
+                            borderColor: '#2D3748',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: true, text: currentLang === 'es' ? 'Apreciación del Valor Inmobiliario de Lujo' : 'Luxury Real Estate Value Appreciation' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#e0e0e030' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            function translatePage(lang) {
+                document.documentElement.lang = lang;
+                document.querySelectorAll('[data-lang-key]').forEach(elem => {
+                    const key = elem.dataset.langKey;
+                    if (translations[lang] && translations[lang][key]) {
+                        if (elem.placeholder !== undefined) {
+                            elem.placeholder = translations[lang][key];
+                        }
+                        elem.innerText = translations[lang][key];
+                    }
+                });
+                renderMarketChart();
+                renderProperties(document.querySelector('.filter-btn.active')?.dataset.filter || 'all');
+                renderBlogPosts();
+
+                document.querySelectorAll('.lang-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.lang === lang) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
+
+            const langButtons = document.querySelectorAll('.lang-btn');
+            langButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const lang = e.target.dataset.lang;
+                    currentLang = lang;
+                    localStorage.setItem('appLanguage', lang);
+                    translatePage(lang);
+                });
+            });
+
+            let currentSlideIndex = 0;
+            const heroSection = document.getElementById('home');
+            const heroTitle = document.getElementById('hero-title');
+            const heroSubtitle = document.getElementById('hero-subtitle');
+
+            heroSlidesData.forEach((slide, index) => {
+                const slideDiv = document.createElement('div');
+                slideDiv.className = 'hero-slide';
+                slideDiv.style.backgroundImage = `url('${slide.image}')`;
+                if (index === 0) slideDiv.classList.add('active');
+                heroSection.insertBefore(slideDiv, heroSection.firstChild);
+            });
+            
+            function updateHeroText() {
+                heroTitle.style.opacity = 0;
+                heroSubtitle.style.opacity = 0;
+
+                setTimeout(() => {
+                    heroTitle.textContent = heroSlidesData[currentSlideIndex].title[currentLang];
+                    heroSubtitle.textContent = heroSlidesData[currentSlideIndex].subtitle[currentLang];
+                    heroTitle.style.opacity = 1;
+                    heroSubtitle.style.opacity = 1;
+                }, 750);
+            }
+
+            function nextSlide() {
+                const slides = document.querySelectorAll('.hero-slide');
+                slides[currentSlideIndex].classList.remove('active');
+                currentSlideIndex = (currentSlideIndex + 1) % slides.length;
+                slides[currentSlideIndex].classList.add('active');
+                updateHeroText();
+            }
+            
+            setInterval(nextSlide, 20000);
+            
+            // Initial load
+            translatePage(currentLang);
+            updateHeroText();
+        });
+    </script>
+</body>
+</html>
+
